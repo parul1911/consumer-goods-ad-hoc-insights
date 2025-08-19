@@ -1,0 +1,206 @@
+# Consumer Goods Ad-Hoc Insights (SQL Project)
+
+## 📌 Project Overview
+This project simulates a **real-world SQL Ad-Hoc Challenge** for *AtliQ Hardware* , a global consumer goods manufacturer. 
+
+The management needed quick, data-driven insights to make strategic business decisions. As part of the data analytics team evaluation, I solved **10 ad-hoc SQL requests** and generated **business insights** from the dataset.
+
+This project demonstrates the ability to:
+- Translate business problems into SQL queries
+- Use SQL joins, subqueries, aggregations, and window functions
+- Extract meaningful business insights from raw data
+
+---
+
+## 📂 Project Structure
+```
+consumer-goods-ad-hoc-insights/
+│── README.md                # Project documentation
+│
+├── sql_queries/             # SQL scripts for each request
+│     ├── request_1.sql
+│     ├── request_2.sql
+│     ├── ...
+│     └── request_10.sql
+│
+└── docs/
+      └── Consumer_Goods_Ad_Hoc_Insights.pdf   (original reference report)
+```
+
+---
+
+## 🛠️ Tech Stack
+- **SQL** (MySQL / SQL Server)
+- GitHub for version control
+- Excel/BI tools (optional for visualizing outputs)
+
+---
+
+## 🔎 Ad-Hoc Requests & Insights
+
+### **Request 1**
+**Problem:** List markets where customer *AtliQ Exclusive* operates in APAC.
+```sql
+SELECT DISTINCT market
+FROM sales s
+JOIN customers c ON s.customer_id = c.customer_id
+WHERE c.customer_name = 'AtliQ Exclusive'
+  AND s.region = 'APAC';
+```
+**Insight:** AtliQ Exclusive operates in **8 countries** within APAC.
+
+---
+
+### **Request 2**
+**Problem:** Find percentage of unique product increase in 2021 vs 2020.
+```sql
+SELECT 
+    YEAR(transaction_date) AS year,
+    COUNT(DISTINCT product_id) AS unique_products
+FROM sales
+GROUP BY YEAR(transaction_date);
+```
+**Insight:** Unique products increased from **245 in 2020 to 334 in 2021** → **36.33% growth**.
+
+---
+
+### **Request 3**
+**Problem:** Get unique product counts by segment (descending).
+```sql
+SELECT segment, COUNT(DISTINCT product_id) AS product_count
+FROM products
+GROUP BY segment
+ORDER BY product_count DESC;
+```
+**Insight:** Notebooks, Accessories, and Peripherals contributed **82.87%** of product variety.
+
+---
+
+### **Request 4**
+**Problem:** Which segment had the most increase in unique products (2021 vs 2020)?
+```sql
+SELECT segment,
+       COUNT(DISTINCT CASE WHEN YEAR(transaction_date)=2020 THEN product_id END) AS products_2020,
+       COUNT(DISTINCT CASE WHEN YEAR(transaction_date)=2021 THEN product_id END) AS products_2021,
+       COUNT(DISTINCT CASE WHEN YEAR(transaction_date)=2021 THEN product_id END)
+       - COUNT(DISTINCT CASE WHEN YEAR(transaction_date)=2020 THEN product_id END) AS growth
+FROM sales s
+JOIN products p ON s.product_id = p.product_id
+GROUP BY segment
+ORDER BY growth DESC;
+```
+**Insight:** **Accessories** grew the most (+34 products).
+
+---
+
+### **Request 5**
+**Problem:** Get products with highest and lowest manufacturing cost.
+```sql
+SELECT TOP 1 product_name, manufacturing_cost
+FROM products
+ORDER BY manufacturing_cost DESC;
+
+SELECT TOP 1 product_name, manufacturing_cost
+FROM products
+ORDER BY manufacturing_cost ASC;
+```
+**Insight:** 
+- Highest: **AQ Home All in 1 Gen2** ($240.53)
+- Lowest: **AQ Master Wired X1 MS** ($0.89)
+
+---
+
+### **Request 6**
+**Problem:** Top 5 customers with highest average discount in India (2021).
+```sql
+SELECT TOP 5 c.customer_name,
+       AVG(s.pre_invoice_discount_pct) AS avg_discount
+FROM sales s
+JOIN customers c ON s.customer_id = c.customer_id
+WHERE s.fiscal_year = 2021 AND c.market = 'India'
+GROUP BY c.customer_name
+ORDER BY avg_discount DESC;
+```
+**Insight:** Flipkart leads with **30.83% avg discount**.
+
+---
+
+### **Request 7**
+**Problem:** Monthly gross sales for AtliQ Exclusive.
+```sql
+SELECT YEAR(order_date) AS year,
+       MONTH(order_date) AS month,
+       SUM(gross_sales) AS total_sales
+FROM sales s
+JOIN customers c ON s.customer_id = c.customer_id
+WHERE c.customer_name = 'AtliQ Exclusive'
+GROUP BY YEAR(order_date), MONTH(order_date)
+ORDER BY year, month;
+```
+**Insight:** Lowest sales during **Mar–May 2020** (COVID). Peak sales **Nov 2021: $32.25M**.
+
+---
+
+### **Request 8**
+**Problem:** In which quarter of 2020 was the highest sold quantity?
+```sql
+SELECT DATEPART(QUARTER, order_date) AS quarter,
+       SUM(sold_quantity) AS total_sold
+FROM sales
+WHERE YEAR(order_date) = 2020
+GROUP BY DATEPART(QUARTER, order_date)
+ORDER BY total_sold DESC;
+```
+**Insight:** **Q1 2020** had the highest sales (~7M units, 34% of yearly volume).
+
+---
+
+### **Request 9**
+**Problem:** Which channel brought more gross sales in FY2021?
+```sql
+SELECT channel,
+       SUM(gross_sales) AS total_sales,
+       ROUND(100.0 * SUM(gross_sales) / (SELECT SUM(gross_sales) 
+                                         FROM sales WHERE fiscal_year=2021),2) AS contribution_pct
+FROM sales
+WHERE fiscal_year = 2021
+GROUP BY channel
+ORDER BY total_sales DESC;
+```
+**Insight:** **Retailers** dominate with **73.22%** of sales.
+
+---
+
+### **Request 10**
+**Problem:** Top 3 products in each division by sold quantity (2021).
+```sql
+SELECT division, product_name, total_sold
+FROM (
+    SELECT p.division,
+           p.product_name,
+           SUM(s.sold_quantity) AS total_sold,
+           RANK() OVER (PARTITION BY p.division ORDER BY SUM(s.sold_quantity) DESC) AS rnk
+    FROM sales s
+    JOIN products p ON s.product_id = p.product_id
+    WHERE fiscal_year = 2021
+    GROUP BY p.division, p.product_name
+) t
+WHERE rnk <= 3
+ORDER BY division, rnk;
+```
+**Insight:**
+- **N&S Division:** Pen drives dominate (~700K units)
+- **P&A Division:** Mice dominate (~400K units)
+- **PC Division:** Personal laptops dominate (~17K units)
+
+---
+
+##  Key Learnings
+- Practiced **real-world ad-hoc SQL queries**
+- Applied **joins, subqueries, window functions, CTEs**
+- Connected queries with **business insights**
+- Learned to **present SQL work professionally** on GitHub
+
+---
+
+👤 Parul Sharma
